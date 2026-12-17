@@ -60,7 +60,7 @@ echo
 echo "Pair this device with Electro Commander."
 echo "The pairing password is checked by the ECS server."
 echo "Backend: ${ECS_SERVER_URL}"
-runuser -u ecs -- env ECS_CONFIG_DIR="${STATE_DIR}" "${INSTALL_DIR}/venv/bin/ecs" </dev/tty
+runuser -u ecs -- env ECS_CONFIG_DIR="${STATE_DIR}" ECS_SERVER_URL="${ECS_SERVER_URL}" "${INSTALL_DIR}/venv/bin/ecs" </dev/tty
 test -s "${STATE_DIR}/registration.json" || { echo "Pairing did not create a registration file."; exit 1; }
 chown -R ecs:ecs /var/lib/ecs-agent
 chmod 0700 "${STATE_DIR}"
