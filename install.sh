@@ -10,6 +10,7 @@ EXPECTED_SHA256="c5ac62aa515db2053edc192370eb381a1ad0bff3d393080efd80f5619a7acdc
 INSTALL_DIR="/opt/electro-commander"
 STATE_DIR="/var/lib/ecs-agent/config"
 SERVICE_FILE="/etc/systemd/system/ecs-agent.service"
+ECS_SERVER_URL="${ECS_SERVER_URL:-wss://electro-commander.onrender.com/ws/device}"
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Run this installer with sudo or as root." >&2
@@ -57,12 +58,16 @@ python3 -m venv "${INSTALL_DIR}/venv"
 
 echo
 echo "Pair this device with Electro Commander."
-echo "The pairing password is checked by the Wispbyte ECS server."
+echo "The pairing password is checked by the ECS server."
+echo "Backend: ${ECS_SERVER_URL}"
 runuser -u ecs -- env ECS_CONFIG_DIR="${STATE_DIR}" "${INSTALL_DIR}/venv/bin/ecs" </dev/tty
 test -s "${STATE_DIR}/registration.json" || { echo "Pairing did not create a registration file."; exit 1; }
 chown -R ecs:ecs /var/lib/ecs-agent
 chmod 0700 "${STATE_DIR}"
-chmod 0600 "${STATE_DIR}/registration.json" "${STATE_DIR}/registration.backup.json"
+chmod 0600 "${STATE_DIR}/registration.json"
+if [[ -f "${STATE_DIR}/registration.backup.json" ]]; then
+  chmod 0600 "${STATE_DIR}/registration.backup.json"
+fi
 
 cat > "${SERVICE_FILE}" <<EOF
 [Unit]
@@ -75,7 +80,7 @@ Type=simple
 User=ecs
 Group=ecs
 Environment=ECS_CONFIG_DIR=${STATE_DIR}
-Environment=ECS_SERVER_URL=wss://ecs.wispbyte.app/ws/device
+Environment=ECS_SERVER_URL=${ECS_SERVER_URL}
 ExecStart=${INSTALL_DIR}/venv/bin/ecs
 Restart=always
 RestartSec=5
@@ -93,5 +98,6 @@ systemctl daemon-reload
 systemctl enable --now ecs-agent.service
 echo
 echo "Electro Commander agent installed and started."
+echo "Backend: ${ECS_SERVER_URL}"
 echo "Check status: systemctl status ecs-agent"
 echo "View logs:    journalctl -u ecs-agent -f"
