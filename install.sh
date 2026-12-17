@@ -25,15 +25,31 @@ command -v sha256sum >/dev/null || { echo "sha256sum is required."; exit 1; }
 command -v systemctl >/dev/null || { echo "systemd is required."; exit 1; }
 
 . /etc/os-release
-if command -v apt-get >/dev/null; then
+PYTHON_BIN=""
+for candidate in python3.13 python3.12 python3.11 python3; do
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)'; then
+    PYTHON_BIN="$(command -v "$candidate")"
+    break
+  fi
+done
+
+if [[ -z "$PYTHON_BIN" ]] && command -v apt-get >/dev/null; then
   apt-get update
-  DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip curl ca-certificates
+  DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates python3-pip
+  if ! apt-cache show python3.11 >/dev/null 2>&1 && [[ "$ID" == "ubuntu" ]]; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y software-properties-common
+    add-apt-repository -y ppa:deadsnakes/ppa
+    apt-get update
+  fi
+  DEBIAN_FRONTEND=noninteractive apt-get install -y python3.11 python3.11-venv
+  PYTHON_BIN="$(command -v python3.11)"
 fi
 
-python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)' || {
-  echo "Python 3.11 or newer is required." >&2
+if [[ -z "$PYTHON_BIN" ]] || ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)'; then
+  echo "Python 3.11 or newer is required; install Python 3.11+ and its venv package." >&2
   exit 1
-}
+fi
+echo "Using Python: $PYTHON_BIN ($("$PYTHON_BIN" --version))"
 
 if ! id ecs >/dev/null 2>&1; then
   useradd --system --home-dir /var/lib/ecs-agent --create-home --shell /usr/sbin/nologin ecs
@@ -52,7 +68,7 @@ tar -xzf "${TMP}/${ARCHIVE}" -C "${TMP}"
 test -f "${TMP}/agent/pyproject.toml" || { echo "Invalid agent archive."; exit 1; }
 rm -rf "${INSTALL_DIR}/agent"
 cp -a "${TMP}/agent" "${INSTALL_DIR}/agent"
-python3 -m venv "${INSTALL_DIR}/venv"
+"$PYTHON_BIN" -m venv "$INSTALL_DIR/venv"
 "${INSTALL_DIR}/venv/bin/pip" install --disable-pip-version-check --upgrade pip
 "${INSTALL_DIR}/venv/bin/pip" install "${INSTALL_DIR}/agent"
 
