@@ -10,6 +10,7 @@ EXPECTED_SHA256="c5ac62aa515db2053edc192370eb381a1ad0bff3d393080efd80f5619a7acdc
 INSTALL_DIR="/opt/electro-commander"
 STATE_DIR="/var/lib/ecs-agent/config"
 SERVICE_FILE="/etc/systemd/system/ecs-agent.service"
+GLOBAL_COMMAND="/usr/local/bin/ecs"
 ECS_SERVER_URL="${ECS_SERVER_URL:-wss://electro-commander.onrender.com/ws/device}"
 
 if [[ "${EUID}" -ne 0 ]]; then
@@ -54,13 +55,13 @@ echo "Using Python: $PYTHON_BIN ($("$PYTHON_BIN" --version))"
 if ! id ecs >/dev/null 2>&1; then
   useradd --system --home-dir /var/lib/ecs-agent --create-home --shell /usr/sbin/nologin ecs
 fi
-install -d -o root -g root -m 0755 "${INSTALL_DIR}"
-install -d -o ecs -g ecs -m 0700 "${STATE_DIR}"
+install -d -o root -g root -m 0755 "$INSTALL_DIR"
+install -d -o ecs -g ecs -m 0700 "$STATE_DIR"
 
 TMP="$(mktemp -d)"
-trap 'rm -rf "${TMP}"' EXIT
+trap 'rm -rf "$TMP"' EXIT
 curl --fail --silent --show-error --location "${BASE_URL}/${ARCHIVE}" -o "${TMP}/${ARCHIVE}"
-printf '%s  %s\n' "${EXPECTED_SHA256}" "${TMP}/${ARCHIVE}" | sha256sum --check --status || {
+printf '%s  %s\n' "$EXPECTED_SHA256" "${TMP}/${ARCHIVE}" | sha256sum --check --status || {
   echo "Agent archive checksum verification failed." >&2
   exit 1
 }
@@ -73,10 +74,11 @@ cp -a "${TMP}/agent" "${INSTALL_DIR}/agent"
 "${INSTALL_DIR}/venv/bin/pip" install "${INSTALL_DIR}/agent"
 
 echo
-echo "Pair this device with Electro Commander."
-echo "The pairing password is checked by the ECS server."
+echo "Configure this Electro Commander device."
+echo "Choose new registration or existing-device recovery."
+echo "Existing-device recovery requires the old device ID and ECS pairing PIN."
 echo "Backend: ${ECS_SERVER_URL}"
-runuser -u ecs -- env ECS_CONFIG_DIR="${STATE_DIR}" ECS_SERVER_URL="${ECS_SERVER_URL}" "${INSTALL_DIR}/venv/bin/ecs" </dev/tty
+runuser -u ecs -- env ECS_CONFIG_DIR="${STATE_DIR}" ECS_SERVER_URL="${ECS_SERVER_URL}" ECS_INTERACTIVE_SETUP=1 ECS_PAIR_ONLY=1 "${INSTALL_DIR}/venv/bin/ecs" </dev/tty
 test -s "${STATE_DIR}/registration.json" || { echo "Pairing did not create a registration file."; exit 1; }
 chown -R ecs:ecs /var/lib/ecs-agent
 chmod 0700 "${STATE_DIR}"
@@ -110,10 +112,22 @@ ReadWritePaths=${STATE_DIR}
 WantedBy=multi-user.target
 EOF
 
+cat > "${GLOBAL_COMMAND}" <<EOF
+#!/usr/bin/env bash
+set -Eeuo pipefail
+if [[ "\${EUID}" -eq 0 ]]; then
+  exec runuser -u ecs -- env ECS_CONFIG_DIR="${STATE_DIR}" ECS_SERVER_URL="${ECS_SERVER_URL}" "${INSTALL_DIR}/venv/bin/ecs" "\$@"
+fi
+exec sudo -u ecs env ECS_CONFIG_DIR="${STATE_DIR}" ECS_SERVER_URL="${ECS_SERVER_URL}" "${INSTALL_DIR}/venv/bin/ecs" "\$@"
+EOF
+chmod 0755 "${GLOBAL_COMMAND}"
+
 systemctl daemon-reload
 systemctl enable --now ecs-agent.service
+
 echo
 echo "Electro Commander agent installed and started."
 echo "Backend: ${ECS_SERVER_URL}"
+echo "Global command: ecs (stop ecs-agent first before launching a second foreground agent)"
 echo "Check status: systemctl status ecs-agent"
 echo "View logs:    journalctl -u ecs-agent -f"
