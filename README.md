@@ -1,38 +1,45 @@
 # Electro Commander Downloads
 
-Public distribution-only repository for the Electro Commander device agent.
+Public distribution-only repository for the Electro Commander device agent. The private source repository and server remain separate; no server secrets are published here.
 
-- The private source repository remains separate: `electro-commander`.
-- The MCP server and device registry are hosted separately from this repository.
-- Releases contain only the device agent package; no server source or secrets are published.
-- The installer verifies the release archive SHA-256 before installing it.
-- First-time pairing is interactive and is validated by the ECS server.
-- Each paired device receives its own device token, stored locally with restricted permissions.
+## Linux (Debian/Ubuntu)
 
-## Linux install
-
-The existing Debian/Ubuntu installation command remains unchanged:
+The existing command remains unchanged:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ab4477652-sketch/electro-commander-downloads/main/install.sh | sudo bash
 ```
 
-The Linux installer currently targets Debian/Ubuntu with systemd, Python 3.11+, curl, and an interactive terminal. It installs a globally discoverable `ecs` command, independent of the current working directory. The service itself runs under a dedicated unprivileged `ecs` account.
+Current Linux installer requires systemd and Python 3.11+.
 
-During installation, choose either new-device registration or existing-device recovery. Recovery requires both the previous three-digit device ID and the ECS pairing PIN.
+## Android (Termux)
 
-## Backend
+```bash
+curl -fsSL https://raw.githubusercontent.com/ab4477652-sketch/electro-commander-downloads/main/install-termux.sh | bash
+```
 
-The installer configures the agent to connect to
-`wss://electro-commander.onrender.com/ws/device` by default.
+No root or sudo is required. Keep Termux running while the agent is active.
 
-To override the backend URL for a different ECS deployment, set `ECS_SERVER_URL`
-in the environment before running the installer. Do not put pairing passwords
-or bearer tokens in the installer or public repository.
+## macOS
 
-## Cross-platform rollout
+```bash
+curl -fsSL https://raw.githubusercontent.com/ab4477652-sketch/electro-commander-downloads/main/install-macos.sh | bash
+```
 
-Android/Termux, Windows, macOS, additional Linux distributions, and the Node.js,
-Java, Go, Rust and .NET agent implementations are being added in staged releases.
-A platform/runtime will be marked supported only after its installer and protocol
-tests pass. The existing Python Linux release remains the stable baseline.
+Installs a user LaunchAgent and a user-wide `ecs` command.
+
+## Windows 10/11
+
+Run in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/ab4477652-sketch/electro-commander-downloads/main/install.ps1 | iex
+```
+
+Adds `ecs` to the current user's PATH. Run `ecs` to connect.
+
+All installers ask whether to register a new device or recover an existing one. Existing-device recovery requires both the old three-digit ID and the ECS pairing PIN.
+
+## Status
+
+Python 3.11+ is the current installer baseline. A Node.js agent implementation exists on the source feature branch. Java, Go, Rust and .NET agents, broader Linux distribution support, and architecture-specific CI are still in progress. Do not treat this feature branch as a production release until validation is complete.
