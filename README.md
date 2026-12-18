@@ -1,16 +1,16 @@
 # Electro Commander Downloads
 
-Public distribution-only repository for the Electro Commander device agent. The private source repository and server remain separate; no server secrets are published here.
+Public distribution-only repository for the Electro Commander device agent. The private ECS server and its secrets are not included here.
 
 ## Linux (Debian/Ubuntu)
 
-The existing command remains unchanged:
+The original installation command remains unchanged:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ab4477652-sketch/electro-commander-downloads/main/install.sh | sudo bash
 ```
 
-Current Linux installer requires systemd and Python 3.11+.
+Current Linux installer uses the Python agent and requires systemd plus Python 3.11+.
 
 ## Android (Termux)
 
@@ -36,10 +36,16 @@ Run in PowerShell:
 irm https://raw.githubusercontent.com/ab4477652-sketch/electro-commander-downloads/main/install.ps1 | iex
 ```
 
-Adds `ecs` to the current user's PATH. Run `ecs` to connect.
+Adds `ecs` to the current user's PATH.
 
-All installers ask whether to register a new device or recover an existing one. Existing-device recovery requires both the old three-digit ID and the ECS pairing PIN.
+## Registration
 
-## Status
+Installers ask whether to register a new device or recover an existing one. Existing-device recovery requires both the old three-digit device ID and the ECS pairing PIN. The ID alone is not authentication.
 
-Python 3.11+ is the current installer baseline. A Node.js agent implementation exists on the source feature branch. Java, Go, Rust and .NET agents, broader Linux distribution support, and architecture-specific CI are still in progress. Do not treat this feature branch as a production release until validation is complete.
+## Runtime and architecture status
+
+The ECS source feature branch now contains six protocol-client implementations: Python, Node.js, Java, Go, Rust and .NET. Cross-platform CI is being used to compile/check supported target combinations.
+
+The public installers and v0.2.0 release asset still install the Python client. Runtime-selectable installation and downloadable architecture-specific packages are not yet released. Do not select another runtime or architecture until its CI build, installer, package checksum and device-level test have passed.
+
+The original Linux curl command is reserved and will remain stable as the runtime selector is added.
