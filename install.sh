@@ -3,10 +3,10 @@ set -Eeuo pipefail
 
 OWNER="ab4477652-sketch"
 REPO="electro-commander-downloads"
-VERSION="0.1.0"
+VERSION="0.2.0"
 ARCHIVE="ecs-agent-${VERSION}.tar.gz"
 BASE_URL="https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}"
-EXPECTED_SHA256="c5ac62aa515db2053edc192370eb381a1ad0bff3d393080efd80f5619a7acdc9"
+EXPECTED_SHA256="766bf33bc95ea8dce330392ae65563c852fd2ed16b2acf405f605e645639a179"
 INSTALL_DIR="/opt/electro-commander"
 STATE_DIR="/var/lib/ecs-agent/config"
 SERVICE_FILE="/etc/systemd/system/ecs-agent.service"
